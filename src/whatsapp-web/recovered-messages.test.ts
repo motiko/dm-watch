@@ -89,20 +89,4 @@ describe('Recovered Messages in place', () => {
     expect(boxes(doc)[0]!.textContent).toContain('Edited. First version: first');
     view.stop();
   });
-
-  test('hidden boxes take no space (for Chat Records)', async () => {
-    const doc = await loadSnapshot(modernChat);
-    const view = createRecoveredView(doc, { load: async (keys) => keys.map((key) => message(key)) });
-    const bubble = doc.querySelector<HTMLElement>('[data-id="3EB0A1B2C3D4E5F60002"]')!;
-    const height = bubble.getBoundingClientRect().height;
-    view.setKeys(['3EB0A1B2C3D4E5F60002']);
-    await settle();
-    expect(bubble.getBoundingClientRect().height).toBeGreaterThan(height);
-
-    view.setHidden(true);
-    expect(bubble.getBoundingClientRect().height).toBe(height);
-    view.setHidden(false);
-    expect(bubble.getBoundingClientRect().height).toBeGreaterThan(height);
-    view.stop();
-  });
 });

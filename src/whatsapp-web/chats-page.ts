@@ -3,9 +3,8 @@ import type { LoadedMessage } from '../core/translation/new-messages';
 import type { SendOutcome, VoiceAudio } from '../core/translation/translation-bot';
 import type { AudioTap } from './audio-probe';
 import { cleanText } from '../core/translation/text';
-import { PageNotRecognisedError } from '../core/whatsapp-page';
 import { selectors } from './selectors';
-import { createWhatsAppWebPage, messageScroller } from './whatsapp-web-page';
+import { messageScroller, openChatName as nameOfOpenChat, PageNotRecognisedError } from './open-chat';
 
 export interface ChatsPageOptions {
   /** How long to wait for a Chat to open after clicking it. Defaults to 10 s. */
@@ -41,15 +40,8 @@ export function createChatsPage(doc: Document, options: ChatsPageOptions = {}): 
   const typeWaitMs = options.typeWaitMs ?? 3_000;
   const voiceWaitMs = options.voiceWaitMs ?? 20_000;
   const boxText = () => squash(doc.querySelector(selectors.messageBox)?.textContent ?? '');
-  const recordPage = createWhatsAppWebPage(doc);
 
-  const openChatName = () => {
-    try {
-      return recordPage.chatName();
-    } catch {
-      return undefined;
-    }
-  };
+  const openChatName = () => nameOfOpenChat(doc);
 
   return {
     openChatName,

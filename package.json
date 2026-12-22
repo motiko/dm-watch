@@ -1,6 +1,6 @@
 {
   "name": "dm-watch",
-  "description": "Personal Chrome extension that makes Chat Records from WhatsApp Web, and recovers deleted messages there and on Telegram Web",
+  "description": "Personal Chrome extension that recovers deleted messages on WhatsApp Web and Telegram Web, and translates WhatsApp Chats",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -22,8 +22,5 @@
     "typescript": "5.9.3",
     "vitest": "^5.1.0",
     "wxt": "^0.21.5"
-  },
-  "dependencies": {
-    "pdf-lib": "1.17.1"
   }
 }

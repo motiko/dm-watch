@@ -3,16 +3,12 @@
  * message was deleted" bubble whose message was kept, a box with what it
  * said or sent, marked as recovered. Found by the message key in the
  * bubble's `data-id`; added again when WhatsApp Web re-renders the bubble.
- *
- * The boxes are not WhatsApp Web's pixels, so they are hidden (taking no
- * space) for the whole of a Chat Record run (ADR-0002).
  */
 import { keyOfDataId, typeLabel, type StoredMessage } from '../core/kept/kept-message';
 import { selectors } from './selectors';
 
 export const recoveredClass = 'wa-assistant-recovered';
 const styleId = 'wa-assistant-recovered-style';
-const hiddenStyleId = 'wa-assistant-recovered-hidden';
 
 /** A Recovered Message to show, its media as a URL the page can load. */
 export type ShownMessage = StoredMessage & { mediaUrl?: string };
@@ -20,8 +16,6 @@ export type ShownMessage = StoredMessage & { mediaUrl?: string };
 export interface RecoveredView {
   /** The keys of the Recovered Messages (from storage); boxes of others are removed. */
   setKeys(keys: string[]): void;
-  /** Hides every box, taking no space, or shows them again. */
-  setHidden(hidden: boolean): void;
   /** Looks for bubbles to fill in now (also done on every change to the page). */
   refresh(): void;
   stop(): void;
@@ -85,18 +79,6 @@ export function createRecoveredView(doc: Document, options: { load(keys: string[
       keys = new Set(next);
       for (const key of loaded.keys()) if (!keys.has(key)) loaded.delete(key);
       refresh();
-    },
-    setHidden(hidden) {
-      const existing = doc.getElementById(hiddenStyleId);
-      if (!hidden) {
-        existing?.remove();
-        return;
-      }
-      if (existing) return;
-      const style = doc.createElement('style');
-      style.id = hiddenStyleId;
-      style.textContent = `.${recoveredClass} { display: none !important; }`;
-      (doc.head ?? doc.documentElement).append(style);
     },
     refresh,
     stop() {

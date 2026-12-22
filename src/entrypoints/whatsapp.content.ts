@@ -1,14 +1,9 @@
-import { createChatRecorder } from '../core/chat-recorder';
-import { copyPngToClipboard } from '../extension/clipboard';
-import { createContinuationStore } from '../extension/continuation-store';
-import { downloadFile } from '../extension/download';
 import { createChatWatcher } from '../core/translation/chat-watcher';
 import { createDebugLog } from '../core/translation/debug-log';
 import { createTranslationStore, defaultSettings, settingsStorageKey } from '../core/translation/store';
 
 declare const __BUILD_ID__: string;
 import {
-  isOpenPanelRequest,
   isToWhatsAppTab,
   type ChatListAnswer,
   type PreviewReport,
@@ -19,15 +14,10 @@ import {
 } from '../extension/messages';
 import type { ReportAnswer } from '../core/translation/translation-bot';
 import { createAudioTap } from '../whatsapp-web/audio-probe';
-import { createDebuggerCamera } from '../extension/debugger-camera';
 import { createSettingsStore } from '../extension/settings';
-import { hideFloatingControls } from '../whatsapp-web/overlays';
 import { keepPeopleHidden } from '../whatsapp-web/hidden-people';
-import { createRecordPanel, type CreateResult } from '../ui/record-panel';
-import { keepInChatHeader } from '../whatsapp-web/chat-header';
 import { createChatsPage } from '../whatsapp-web/chats-page';
 import { diagnosePage, diagnoseVoice } from '../whatsapp-web/diagnose';
-import { createWhatsAppWebPage } from '../whatsapp-web/whatsapp-web-page';
 import { createMessageTap } from '../whatsapp-web/message-probe';
 import { createRecoveredView } from '../whatsapp-web/recovered-messages';
 import { fromBase64 } from '../whatsapp-web/media-crypto';
@@ -38,89 +28,11 @@ import type { KeptGetAnswer, KeptGetRequest } from '../extension/messages';
 export default defineContentScript({
   matches: ['https://web.whatsapp.com/*'],
   main() {
-    const page = createWhatsAppWebPage(document);
-    let recording = false;
-
-    const panel = createRecordPanel(document, {
-      chatName() {
-        try {
-          return page.chatName();
-        } catch {
-          return undefined;
-        }
-      },
-      createChatRecord(request, run) {
-        // The recorder refuses a second run too; this also keeps a second clipboard write from starting.
-        if (recording) return Promise.resolve({ kind: 'failed', reason: 'busy', detail: 'a Chat Record is already being made' });
-        recording = true;
-        // Recovered Messages are not WhatsApp Web's pixels: never in a Chat Record (docs/adr/0007).
-        recovered.setHidden(true);
-        const outcome = recorder.record(request, run);
-        // Start the clipboard write now, inside the click, with the PNG to follow
-        // (a PDF is downloaded instead, and the clipboard is left as it was).
-        // A Partial Chat Record is copied (or downloaded) like any other.
-        const copied = copyPngToClipboard(
-          outcome.then((o) =>
-            (o.kind === 'record' || o.kind === 'partial') && o.record.format === 'png'
-              ? o.record.image
-              : Promise.reject(new Error(o.kind)),
-          ),
-        );
-        return Promise.all([outcome, copied.then(() => undefined, (error: unknown) => error)])
-          .then(([o, clipboardError]): CreateResult => {
-            if (o.kind === 'failed') return o;
-            if (o.kind === 'no-messages' || o.kind === 'empty-chat' || o.kind === 'cancelled') return o;
-            const file = { name: o.record.fileName, image: o.record.image };
-            const extras = {
-              ...(o.kind === 'partial'
-                ? { partial: { continuation: o.continuation, reason: o.reason, detail: o.detail } }
-                : {}),
-              ...(o.gap
-                ? {
-                    gap:
-                      o.gap.kind === 'record'
-                        ? { kind: 'record' as const, file: { name: o.gap.record.fileName, image: o.gap.record.image } }
-                        : { kind: 'failed' as const, detail: o.gap.detail },
-                  }
-                : {}),
-            };
-            if (o.record.format === 'pdf') return { kind: 'made-pdf', file, ...extras };
-            if (clipboardError) {
-              return { kind: 'made', file, clipboard: { copied: false, detail: String(clipboardError) }, ...extras };
-            }
-            return { kind: 'made', file, clipboard: { copied: true }, ...extras };
-          })
-          .finally(() => {
-            recording = false;
-            recovered.setHidden(false);
-          });
-      },
-      download(file) {
-        downloadFile(document, file.image, file.name);
-      },
-      continuations: createContinuationStore(),
-    });
-
-    // Captures also while the tab is in the background (see docs/adr/0004).
-    // While each picture is taken: the extension's own UI and the controls WhatsApp Web floats over the chat area.
-    const camera = createDebuggerCamera({
-      hideOwnUi: () => {
-        const showPanel = panel.hide();
-        const showControls = hideFloatingControls(document);
-        return () => {
-          showControls();
-          showPanel();
-        };
-      },
-    });
-    const recorder = createChatRecorder({ page, camera });
-
     const recovered = keepAndRecoverMessages();
     const pageSettings = createSettingsStore();
     pageSettings.watch((current) => recovered.setKeeping(current.keepMessages, current.keepOwnMessages));
     // Hidden profile pics: "Hide Profile Pic" in contact or group info (see src/whatsapp-web/hidden-people.ts).
     keepPeopleHidden(document, pageSettings);
-    keepInChatHeader(document, panel.button);
 
     // Auto-translation: watch the Translated Chats and send the Translation Bot's replies (see src/core/translation/).
     const audioTap = createAudioTap(window);
@@ -175,8 +87,6 @@ export default defineContentScript({
         const answer = (await chrome.runtime.sendMessage(report)) as { ok?: boolean; error?: string } | undefined;
         if (!answer?.ok) throw new Error(`the Translation Bot did not take the message: ${answer?.error ?? 'no answer'}`);
       },
-      // Switching Chats in the middle of a Chat Record would spoil it.
-      busy: () => (recording ? 'a Chat Record is being made in WhatsApp Web; send it again when it is done' : undefined),
     });
     watcher.start();
     chrome.storage.onChanged.addListener((changes, area) => {
@@ -186,7 +96,6 @@ export default defineContentScript({
     });
 
     chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
-      if (isOpenPanelRequest(message)) panel.open();
       if (!isToWhatsAppTab(message)) return false;
       if (message.type === 'translation/send') {
         void watcher.send(message.chatName, message.text).then(sendResponse);
@@ -274,7 +183,6 @@ function keepAndRecoverMessages() {
 
   return {
     setKeeping: (on: boolean, keepOwn = false) => keeper.setKeeping(on, { keepOwn }),
-    setHidden: view.setHidden,
   };
 }
 

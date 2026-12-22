@@ -9,14 +9,13 @@ const checkEveryMs = 2000;
  * Picks up new builds of the unpacked extension without a click: every build
  * writes its id to `build-id.txt` (see wxt.config.ts). When the file no
  * longer matches the running build, the extension reloads itself, then
- * reloads WhatsApp Web's and Telegram Web's tabs so they run the new content script. Never
- * while a Chat Record is being made (`busy`): it waits until that is done.
+ * reloads WhatsApp Web's and Telegram Web's tabs so they run the new content script.
  *
  * Checked every 2 s while the worker is awake (the Telegram bot's polling
  * keeps it awake), on every alarm, and at startup. A worker Chrome has put
  * to sleep notices within a minute.
  */
-export function serveSelfReload(options: { busy(): boolean }): void {
+export function serveSelfReload(): void {
   // Only an unpacked extension reads its files from the folder builds go to.
   if ('update_url' in chrome.runtime.getManifest()) return;
 
@@ -24,7 +23,7 @@ export function serveSelfReload(options: { busy(): boolean }): void {
 
   let reloading = false;
   async function check(): Promise<void> {
-    if (reloading || options.busy()) return;
+    if (reloading) return;
     let onDisk: string;
     try {
       // Written after the build, so it isn't in WXT's typed paths.
@@ -33,7 +32,7 @@ export function serveSelfReload(options: { busy(): boolean }): void {
     } catch {
       return; // No build-id.txt (WXT's dev server): nothing to compare.
     }
-    if (!onDisk || onDisk === __BUILD_ID__ || options.busy()) return;
+    if (!onDisk || onDisk === __BUILD_ID__) return;
     reloading = true;
     console.info('[self-reload] new build on disk, reloading', __BUILD_ID__, '→', onDisk);
     await chrome.storage.local.set({ [reloadTabsKey]: true });

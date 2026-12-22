@@ -55,7 +55,6 @@ function setup(open: string | undefined, settings: { enabled: boolean; chatNames
   const previews: { chatName: string; preview: ListPreview; unreadCount: number }[] = [];
   const voices: { chatName: string; id: string; audio: VoiceAudio }[] = [];
   let answer: ReportAnswer = {};
-  let busy: string | undefined;
   let now = 0;
   let same = true;
   const sameAsked: { chatName: string; ids: string[] }[] = [];
@@ -81,7 +80,6 @@ function setup(open: string | undefined, settings: { enabled: boolean; chatNames
     async otherChatOpened(chatName, ids) {
       othersOpened.push({ chatName, ids });
     },
-    busy: () => busy,
     now: () => now,
     logError: () => {},
   });
@@ -100,9 +98,6 @@ function setup(open: string | undefined, settings: { enabled: boolean; chatNames
     /** What the bot answers to the next report. */
     answerNext(next: ReportAnswer) {
       answer = next;
-    },
-    setBusy(reason: string | undefined) {
-      busy = reason;
     },
     advance(ms: number) {
       now += ms;
@@ -269,16 +264,6 @@ describe('the Chat Watcher, with another Chat open', () => {
     expect(state.opened).toEqual([]);
   });
 
-  test('never switches Chats while busy (a Chat Record is being made)', async () => {
-    const { watcher, state, setBusy } = setup('Ben');
-    state.rows.set('Anna', { text: 'Anna', unread: true });
-    setBusy('recording');
-
-    await watcher.check();
-
-    expect(state.opened).toEqual([]);
-  });
-
   test('after failing to open the Chat, waits a minute before trying again', async () => {
     const { watcher, state, advance } = setup('Ben');
     state.rows.set('Anna', { text: 'Anna', unread: true });
@@ -334,17 +319,6 @@ describe('sending through the Chat Watcher', () => {
     await watcher.send('Anna', 'Hallo');
 
     expect(state.opened).toEqual([]);
-  });
-
-  test('fails, without touching WhatsApp Web, while busy', async () => {
-    const { watcher, state, setBusy } = setup('Ben');
-    setBusy('a Chat Record is being made');
-
-    const outcome = await watcher.send('Anna', 'Hallo');
-
-    expect(outcome).toEqual({ kind: 'failed', detail: 'a Chat Record is being made' });
-    expect(state.opened).toEqual([]);
-    expect(state.sent).toEqual([]);
   });
 
   test('fails when the Chat cannot be opened', async () => {
