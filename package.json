@@ -1,6 +1,6 @@
 {
-  "name": "whatsapp-assistant",
-  "description": "Personal Chrome extension that makes Chat Records from WhatsApp Web",
+  "name": "dm-watch",
+  "description": "Personal Chrome extension that makes Chat Records from WhatsApp Web, and recovers deleted messages there and on Telegram Web",
   "private": true,
   "version": "0.1.0",
   "type": "module",

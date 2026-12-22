@@ -17,6 +17,7 @@
  * `revoked`, and the media attributes.
  */
 import { keepForMs, skippedTypes, maxMediaBytes, type Deletion, type KeptMessage } from '../core/kept/kept-message';
+import { createProbeTap, emitFromProbe, serveProbe, type MessageTap, type ProbeEvent, type TapEvents } from '../core/kept/probe-channel';
 import { decryptMedia, hasMediaKeys } from './media-crypto';
 
 const channel = 'wa-assistant-messages';
@@ -301,11 +302,6 @@ export async function readCapped(response: Response, limit: number): Promise<Arr
   return out.buffer;
 }
 
-type Request = { kind: 'start'; id: number; keepOwn?: boolean } | { kind: 'stop'; id: number } | { kind: 'media'; id: number; key: string };
-
-/** Probe → content script, unasked. */
-type Event = { kind: 'seen'; seen: { message: KeptMessage; hasMedia: boolean; noMedia?: string }[] } | { kind: 'deleted'; deletions: Deletion[] };
-
 /** Media keys kept in the page for messages handed over, for their download. */
 const keysKept = 2000;
 
@@ -317,8 +313,7 @@ export function installMessageProbe(win: Window & typeof globalThis): void {
 
   const keys = new Map<string, MediaKeys>();
   let watch: StoreWatch | undefined;
-  const post = (body: Record<string, unknown>) => win.postMessage({ channel, to: 'tap', ...body }, '*');
-  const emit = (event: Event) => post({ event });
+  const emit = (event: ProbeEvent) => emitFromProbe(win, channel, event);
 
   /** WhatsApp Web's collections, once its module system has loaded them. */
   function collections(): { Msg?: MessageStore; Chat?: { get(id: unknown): unknown } } | undefined {
@@ -374,93 +369,17 @@ export function installMessageProbe(win: Window & typeof globalThis): void {
     return new win.Blob([plain], { type: found.mimeType });
   }
 
-  win.addEventListener('message', (event) => {
-    const data = event.data as { channel?: string; to?: string; request?: Request } | undefined;
-    if (event.origin !== win.origin || data?.channel !== channel || data.to !== 'probe' || !data.request) return;
-    const request = data.request;
-    const answer = (body: Record<string, unknown>) => post({ id: request.id, ...body });
-    switch (request.kind) {
-      case 'start': {
-        const problem = start(request.keepOwn === true);
-        answer(problem ? { problem } : { started: true });
-        return;
-      }
-      case 'stop':
-        watch?.stop();
-        watch = undefined;
-        answer({});
-        return;
-      case 'media':
-        media(request.key).then(
-          (blob) => answer({ blob }),
-          (error: unknown) => answer({ error: error instanceof Error ? error.message : String(error) }),
-        );
-        return;
-    }
+  serveProbe(win, channel, {
+    start: (options) => start(options.keepOwn === true),
+    stop() {
+      watch?.stop();
+      watch = undefined;
+    },
+    media,
   });
 }
-
-type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
 
 /** The content script's side of the Message Probe. */
-export interface MessageTap {
-  /** Starts the probe (keeping the user's own messages too, if `keepOwn`); resolves with why it couldn't (WhatsApp Web not loaded yet, or changed), or undefined. */
-  start(options?: { keepOwn?: boolean }): Promise<string | undefined>;
-  stop(): Promise<void>;
-  /** A message's media, downloaded and decrypted. */
-  media(key: string): Promise<Blob>;
-}
-
-export function createMessageTap(
-  win: Window,
-  events: {
-    seen(seen: { message: KeptMessage; hasMedia: boolean; noMedia?: string }[]): void;
-    deleted(deletions: Deletion[]): void;
-  },
-  options: { answerWaitMs?: number } = {},
-): MessageTap {
-  const answerWaitMs = options.answerWaitMs ?? 2_000;
-  let nextId = 1;
-
-  win.addEventListener('message', (event: MessageEvent) => {
-    const data = event.data as { channel?: string; to?: string; event?: Event } | undefined;
-    if (event.origin !== win.origin || data?.channel !== channel || data.to !== 'tap' || !data.event) return;
-    if (data.event.kind === 'seen') events.seen(data.event.seen);
-    else if (data.event.kind === 'deleted') events.deleted(data.event.deletions);
-  });
-
-  function ask(request: WithoutId<Request>, waitMs = answerWaitMs): Promise<Record<string, unknown> | undefined> {
-    const id = nextId++;
-    return new Promise((resolve) => {
-      const done = (value: Record<string, unknown> | undefined) => {
-        win.removeEventListener('message', listen);
-        win.clearTimeout(timer);
-        resolve(value);
-      };
-      const listen = (event: MessageEvent) => {
-        const data = event.data as { channel?: string; to?: string; id?: number } | undefined;
-        if (event.origin === win.origin && data?.channel === channel && data.to === 'tap' && data.id === id) done(data as Record<string, unknown>);
-      };
-      win.addEventListener('message', listen);
-      const timer = win.setTimeout(() => done(undefined), waitMs);
-      win.postMessage({ channel, to: 'probe', request: { ...request, id } }, '*');
-    });
-  }
-
-  return {
-    async start(options = {}) {
-      const answer = await ask({ kind: 'start', keepOwn: options.keepOwn === true });
-      if (!answer) return 'the Message Probe in WhatsApp Web did not answer; reload WhatsApp Web';
-      return answer.started ? undefined : String(answer.problem ?? 'the Message Probe did not start');
-    },
-    async stop() {
-      await ask({ kind: 'stop' });
-    },
-    async media(key) {
-      const answer = await ask({ kind: 'media', key }, 120_000);
-      const blob = answer?.blob;
-      if (blob && typeof (blob as Blob).arrayBuffer === 'function') return blob as Blob;
-      throw new Error(answer?.error ? String(answer.error) : 'the Message Probe did not answer');
-    },
-  };
+export function createMessageTap(win: Window, events: TapEvents, options: { answerWaitMs?: number } = {}): MessageTap {
+  return createProbeTap(win, channel, events, { ...options, site: 'WhatsApp Web' });
 }

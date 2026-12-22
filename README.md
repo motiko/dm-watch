@@ -1,18 +1,20 @@
-# WhatsApp Assistant
+# DM Watch
+
+(Called WhatsApp Assistant until December 2026.)
 
 A personal Chrome extension that runs on [WhatsApp Web](https://web.whatsapp.com) and makes
 **Chat Records**: faithful images of a Chat, made of WhatsApp Web's own pixels
 (see [GLOSSARY.md](GLOSSARY.md) and [docs/adr/](docs/adr/)).
 
-Current state ([#2](https://github.com/motiko/whatsapp-assistant/issues/2) walking skeleton,
-[#5](https://github.com/motiko/whatsapp-assistant/issues/5) Date Ranges,
-[#6](https://github.com/motiko/whatsapp-assistant/issues/6) Context Band, file name and Download,
-[#8](https://github.com/motiko/whatsapp-assistant/issues/8) large Chat Records as a PDF,
-[#4](https://github.com/motiko/whatsapp-assistant/issues/4) progress, Cancel and failure handling,
-[#3](https://github.com/motiko/whatsapp-assistant/issues/3) "Read more",
-[#7](https://github.com/motiko/whatsapp-assistant/issues/7) Full Chat and incomplete history; together
-the whole of [#1](https://github.com/motiko/whatsapp-assistant/issues/1); plus
-[#9](https://github.com/motiko/whatsapp-assistant/issues/9) Partial Chat Records, Continue and Gap Records):
+Current state ([#2](https://github.com/motiko/dm-watch/issues/2) walking skeleton,
+[#5](https://github.com/motiko/dm-watch/issues/5) Date Ranges,
+[#6](https://github.com/motiko/dm-watch/issues/6) Context Band, file name and Download,
+[#8](https://github.com/motiko/dm-watch/issues/8) large Chat Records as a PDF,
+[#4](https://github.com/motiko/dm-watch/issues/4) progress, Cancel and failure handling,
+[#3](https://github.com/motiko/dm-watch/issues/3) "Read more",
+[#7](https://github.com/motiko/dm-watch/issues/7) Full Chat and incomplete history; together
+the whole of [#1](https://github.com/motiko/dm-watch/issues/1); plus
+[#9](https://github.com/motiko/dm-watch/issues/9) Partial Chat Records, Continue and Gap Records):
 a button in the open Chat's header opens a panel where you pick a **Date Range** (From/To pickers
 or the Today, Last 7 days, Last 30 days, Year to date and Last 2 years presets) or the **Full Chat**. **Create Chat Record**
 scrolls the Chat to the range itself, loading older messages as needed (including clicking WhatsApp
@@ -63,7 +65,7 @@ The extension captures WhatsApp Web through Chrome's debugger (`debugger` permis
 [ADR-0004](docs/adr/0004-capture-with-the-debugger.md)), so a Chat Record keeps going while you use
 other tabs or the window is behind others or minimised, and no toolbar click is needed. Chrome warns
 about this permission when the extension is installed. While a Chat Record is being made, Chrome
-shows a yellow "WhatsApp Assistant started debugging this browser" bar; that is expected. Don't click
+shows a yellow "DM Watch started debugging this browser" bar; that is expected. Don't click
 its **Cancel**: that stops the capture, and the run ends as a Partial Chat Record (see Use, step 8).
 The bar may stay a few seconds after the run. The toolbar icon still opens the panel, as a shortcut.
 
@@ -155,6 +157,8 @@ was loaded from, so load it from the same path on each computer. Up to 5 photos 
 
 ## Recover deleted messages
 
+This section is about WhatsApp; [Telegram](#telegram) is below.
+
 When a contact deletes a message for everyone, WhatsApp Web shows "This message was deleted". The
 extension keeps a copy of every message you receive in every Chat while WhatsApp Web is open, so it
 can show you what the deleted message said or sent (see
@@ -183,6 +187,18 @@ can show you what the deleted message said or sent (see
 - It reads WhatsApp Web's internal message store, so a WhatsApp Web update can break it. The
   options page then says "Not keeping messages" with the reason. Chat Records and auto-translation
   don't depend on it.
+
+### Telegram
+
+The same works on [Telegram Web K](https://web.telegram.org/k/) (the `/k/` version, not `/a/`), while it is open and
+logged in (see [ADR-0008](docs/adr/0008-telegram-web.md)):
+
+- Messages in **private chats and small groups** are kept: groups of up to 200 members, a limit you can change under
+  **Deleted messages** (0 keeps no groups). Channels, bots and Telegram's login codes are never kept.
+- Telegram removes a deleted message without a trace, so recovered ones show **only on the options page**, and in your
+  Telegram chat if **Send deleted messages to my Telegram chat** is on.
+- Telegram doesn't say who deleted a message. One you delete yourself on another device is listed too; one removed by a
+  chat's auto-delete timer isn't.
 
 ## Auto-translation through Telegram
 
@@ -243,7 +259,7 @@ npm run compile      # TypeScript type check
 ```
 
 Tests sit at two seams (see the spec's Testing Decisions in
-[#1](https://github.com/motiko/whatsapp-assistant/issues/1)):
+[#1](https://github.com/motiko/dm-watch/issues/1)):
 
 - **Chat Recorder** (`src/core/chat-recorder.test.ts`): driven through its public interface with a
   fake WhatsApp Page (`src/core/testing/fake-whatsapp-page.ts`) and a fake Camera
@@ -377,7 +393,7 @@ Needs a logged-in WhatsApp Web, so it is not automated. Use a fresh `npm run bui
 - [ ] Repeat at a browser zoom other than 100% (Cmd + / Cmd -): the crop still matches the chat area.
 - [ ] If WhatsApp changes and the panel says the page wasn't recognised, refresh the selectors and snapshots (see the fixtures README).
 
-## Manual smoke checklist (Date Ranges, [#5](https://github.com/motiko/whatsapp-assistant/issues/5))
+## Manual smoke checklist (Date Ranges, [#5](https://github.com/motiko/dm-watch/issues/5))
 
 - [ ] Open the panel: To shows today, From is empty and **Create Chat Record** is disabled.
 - [ ] Neither picker offers a day after today. Typing a future day says "Dates can't be in the future."
@@ -398,7 +414,7 @@ Needs a logged-in WhatsApp Web, so it is not automated. Use a fresh `npm run bui
 - [ ] Repeat with dark theme, a group Chat, and a WhatsApp Web language/browser locale whose date order differs
       (e.g. en-US): if dividers can't be read the panel says the page wasn't recognised.
 
-## Manual smoke checklist (Context Band, file name and Download, [#6](https://github.com/motiko/whatsapp-assistant/issues/6))
+## Manual smoke checklist (Context Band, file name and Download, [#6](https://github.com/motiko/dm-watch/issues/6))
 
 - [ ] Create a Chat Record and paste it: a white strip above the messages reads `Chat: <name>`, `Messages: <from> to <to>` (the first and last day with messages in the record; a single date for one day) and `Taken: <date> <time> (UTC±hh:mm)` with your local time. The strip doesn't cover any message; the first row under it is the top of the first day's date divider.
 - [ ] Pick a range that starts or ends on days without messages: `Messages:` and the file name show the days actually captured, not the ones picked.
@@ -409,7 +425,7 @@ Needs a logged-in WhatsApp Web, so it is not automated. Use a fresh `npm run bui
 - [ ] Download in a Chat whose name has `/`, `:` or emoji (including a joined one such as 👨‍👩‍👧 or a flag): the file saves; `/` and `:` show as `_`, emoji are kept (a joined emoji appears as its parts, e.g. 👨👩👧).
 - [ ] Close and reopen the panel: **Download PNG** is gone until a new Chat Record is made.
 
-## Manual smoke checklist (large Chat Records as a PDF, [#8](https://github.com/motiko/whatsapp-assistant/issues/8))
+## Manual smoke checklist (large Chat Records as a PDF, [#8](https://github.com/motiko/dm-watch/issues/8))
 
 - [ ] Pick a range a little under ten screens of messages: it is still copied as a PNG, with **Download PNG**.
 - [ ] Pick a long range in a busy Chat (well over ten screens; a few weeks or months): after capture, the
@@ -428,7 +444,7 @@ Needs a logged-in WhatsApp Web, so it is not automated. Use a fresh `npm run bui
       memory (all screens are kept in memory until the PDF is made).
 - [ ] DevTools' Network panel shows no requests from the extension while the PDF is made.
 
-## Manual smoke checklist (progress, Cancel and failures, [#4](https://github.com/motiko/whatsapp-assistant/issues/4))
+## Manual smoke checklist (progress, Cancel and failures, [#4](https://github.com/motiko/dm-watch/issues/4))
 
 - [ ] Start a long Date Range (10+ screens): the panel shows "N screens captured, up to <day>…", counting up
       with the day moving forward; a yellow notice says you can switch tabs; a **Cancel** button shows; the
@@ -441,7 +457,7 @@ Needs a logged-in WhatsApp Web, so it is not automated. Use a fresh `npm run bui
       no longer dimmed and can be scrolled and clicked, and **Create Chat Record** works again.
 - [ ] Start a long run and click **Cancel** on Chrome's debugging bar part-way: the panel says the run failed
       part-way because capturing was stopped from that bar, and keeps what was captured as a Partial Chat Record
-      (see the [#9](https://github.com/motiko/whatsapp-assistant/issues/9) checklist).
+      (see the [#9](https://github.com/motiko/dm-watch/issues/9) checklist).
 - [ ] Start a long run and resize the window part-way: the run fails ("the chat area moved or changed size")
       and keeps what was captured as a Partial Chat Record.
 - [ ] While one runs, click the toolbar icon (reopens the panel): it keeps showing progress and doesn't let you
@@ -449,7 +465,7 @@ Needs a logged-in WhatsApp Web, so it is not automated. Use a fresh `npm run bui
 - [ ] Reload WhatsApp Web part-way: the run stops (the page and the run in it are gone, so no Partial Chat
       Record can be saved), the debugging bar goes away, and after the reload the button and panel work again.
 
-## Manual smoke checklist ("Read more", [#3](https://github.com/motiko/whatsapp-assistant/issues/3))
+## Manual smoke checklist ("Read more", [#3](https://github.com/motiko/dm-watch/issues/3))
 
 The "Read more" selector (`.read-more-button` in `src/whatsapp-web/selectors.ts`) and the snapshot it is
 tested against are synthetic, so these checks are the first proof it works on the real page.
@@ -468,7 +484,7 @@ tested against are synthetic, so these checks are the first proof it works on th
 - [ ] If the panel says the page wasn't recognised right after expanding, note what "Read more" looks like in
       DevTools (element, class, role) so the selector and the snapshot can be fixed.
 
-## Manual smoke checklist (Full Chat and incomplete history, [#7](https://github.com/motiko/whatsapp-assistant/issues/7))
+## Manual smoke checklist (Full Chat and incomplete history, [#7](https://github.com/motiko/dm-watch/issues/7))
 
 - [ ] Click **Full Chat**: it is highlighted, From empties and a note says every message WhatsApp Web can load will be
       recorded; Create is enabled. Picking a From date or another preset turns it off again.
@@ -491,7 +507,7 @@ tested against are synthetic, so these checks are the first proof it works on th
       on the way down; clicking **Cancel** while it is still loading older history (before any screen is captured)
       stops it within a few seconds with "Cancelled. No Chat Record was made."
 
-## Manual smoke checklist (Partial Chat Records, Continue and Gap Records, [#9](https://github.com/motiko/whatsapp-assistant/issues/9))
+## Manual smoke checklist (Partial Chat Records, Continue and Gap Records, [#9](https://github.com/motiko/dm-watch/issues/9))
 
 The message time comes from WhatsApp Web's `data-pre-plain-text` on text messages (`messageTimestamp` in
 `src/whatsapp-web/selectors.ts`), which is unverified against the real page; without it the panel and Context
@@ -533,7 +549,7 @@ Band show only the day.
       white message-box strips and no extension UI; the PNG was copied to the clipboard (or the PDF downloaded).
 - [ ] The same with the WhatsApp window behind another window, and with it minimised.
 - [ ] It takes about as long as with the tab in front (it is not slowed to one step a second).
-- [ ] While it runs, Chrome shows "WhatsApp Assistant started debugging this browser"; it goes away after the
+- [ ] While it runs, Chrome shows "DM Watch started debugging this browser"; it goes away after the
       run (it may take a few seconds). Starting another run right after one still records correctly.
 - [ ] Close the WhatsApp tab part-way: the debugging bar goes away; reopening WhatsApp Web works normally.
 - [ ] With DevTools open on the WhatsApp tab, a Chat Record still works (or fails with "Chrome didn't let this

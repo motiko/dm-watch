@@ -14,15 +14,16 @@ const buildId = String(Date.now());
 export default defineConfig({
   srcDir: 'src',
   manifest: {
-    name: 'WhatsApp Assistant',
+    name: 'DM Watch',
     // Fixes the extension id (hmoffnnoppecdefnjgmchpopopmnhlpj) wherever it is loaded unpacked from, so
     // chrome.storage.sync (hidden profile pics) syncs between computers. Only the public key; the
     // private one isn't needed to load it unpacked.
     key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4oT1vslg62n35BiabILOlTAYJQSbsy6u/Ukms/gT+lBbM85qpTJTGGFGjgTxhi/UET2k5X7sRFaaC0QtQ57dJkeLb4Av+kR0JJqr+t2DuNeo6/CZfGjJcHOPmA3D5INBcbXI0+0Ho5iJZpOkroC6fVZ6l/G9uSQU8ZKhrx4TYyRPsd5NTvx+bGlM3zXXq8o3SP2+NQYRRGzIYZwBZDgJBiB3/T9j9jJnJ+hR9H2ciLYjtvjDHmQM1lQXuwO2iELPZ9MkHkyTg5HG8zJ2rFYFE+Ea24M7sNT2hEUoaSEZHCOpg65AERibtGFMP/d6ZGFWcqI5qQ/UdJSv8w7/gUH8awIDAQAB',
-    description: 'Makes Chat Records of WhatsApp Web Chats, translates Chats through a Telegram bot, and recovers deleted messages.',
+    description: 'Makes Chat Records of WhatsApp Web Chats, translates Chats through a Telegram bot, and recovers deleted messages there and on Telegram Web.',
     // api.telegram.org: the auto-translation bot. translate.googleapis.com:
     // the default (free) translator. See docs/adr/0005.
-    host_permissions: ['https://web.whatsapp.com/*', 'https://api.telegram.org/*', 'https://translate.googleapis.com/*'],
+    // web.telegram.org: keeping messages there, see docs/adr/0008.
+    host_permissions: ['https://web.whatsapp.com/*', 'https://web.telegram.org/*', 'https://api.telegram.org/*', 'https://translate.googleapis.com/*'],
     // The LLM translator's API, whatever host the user configures; asked for
     // on the options page, for that one origin only.
     optional_host_permissions: ['https://*/*'],
@@ -40,7 +41,7 @@ export default defineConfig({
     // unlimitedStorage: Kept Messages and their media, in the extension's
     // IndexedDB, kept 3 days (deleted ones until removed), see docs/adr/0007.
     permissions: ['debugger', 'clipboardWrite', 'storage', 'alarms', 'unlimitedStorage'],
-    action: { default_title: 'WhatsApp Assistant: Chat Record' },
+    action: { default_title: 'DM Watch: Chat Record' },
   },
   vite: () => ({
     define: { __BUILD_ID__: JSON.stringify(buildId) },

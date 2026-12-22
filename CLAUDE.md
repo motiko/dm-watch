@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues for motiko/whatsapp-assistant (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for motiko/dm-watch (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

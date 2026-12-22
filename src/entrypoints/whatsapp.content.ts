@@ -31,8 +31,9 @@ import { createWhatsAppWebPage } from '../whatsapp-web/whatsapp-web-page';
 import { createMessageTap } from '../whatsapp-web/message-probe';
 import { createRecoveredView } from '../whatsapp-web/recovered-messages';
 import { fromBase64 } from '../whatsapp-web/media-crypto';
-import { probeStatusKey, recoveredKeysKey, type ProbeStatus } from '../extension/kept-store';
-import type { KeptDeletedRequest, KeptGetAnswer, KeptGetRequest, KeptMediaRequest, KeptSeenRequest } from '../extension/messages';
+import { probeStatusKey, recoveredKeysKey } from '../extension/kept-store';
+import { blobToBase64 as toBase64, createMessageKeeper, sendKept } from '../extension/message-keeper';
+import type { KeptGetAnswer, KeptGetRequest } from '../extension/messages';
 
 export default defineContentScript({
   matches: ['https://web.whatsapp.com/*'],
@@ -252,67 +253,12 @@ export default defineContentScript({
  * one file at a time), and shows Recovered Messages under their bubbles.
  */
 function keepAndRecoverMessages() {
-  const send = async <T extends { ok?: boolean; error?: string }>(request: object): Promise<T> => {
-    const answer = (await chrome.runtime.sendMessage(request)) as T | undefined;
-    if (!answer?.ok) throw new Error(answer?.error ?? 'the extension did not answer');
-    return answer;
-  };
-  const mediaQueue: string[] = [];
-  let fetching = false;
-  async function fetchMedia() {
-    if (fetching) return;
-    fetching = true;
-    try {
-      for (let key = mediaQueue.shift(); key !== undefined; key = mediaQueue.shift()) {
-        let media: KeptMediaRequest['media'];
-        try {
-          const blob = await tap.media(key);
-          media = { base64: await toBase64(blob), mimeType: blob.type || 'application/octet-stream' };
-        } catch (error) {
-          media = { failed: error instanceof Error ? error.message : String(error) };
-        }
-        const request: KeptMediaRequest = { type: 'kept/media', key, media };
-        await send(request).catch(() => {});
-      }
-    } finally {
-      fetching = false;
-    }
-  }
-  const tap = createMessageTap(window, {
-    seen(seen) {
-      const request: KeptSeenRequest = { type: 'kept/seen', seen };
-      void send<{ ok: boolean; want?: string[] }>(request).then(
-        (answer) => {
-          for (const key of answer.want ?? []) if (!mediaQueue.includes(key)) mediaQueue.push(key);
-          void fetchMedia();
-        },
-        () => {},
-      );
-    },
-    deleted(deletions) {
-      const request: KeptDeletedRequest = { type: 'kept/deleted', deletions };
-      void send(request).catch(() => {});
-    },
-  });
-
-  let keeping = false;
-  let keepOwn = false;
-  let retry: number | undefined;
-  const status = (value: Omit<ProbeStatus, 'at'>) => void chrome.storage.local.set({ [probeStatusKey]: { ...value, at: Date.now() } });
-  async function start() {
-    window.clearTimeout(retry);
-    if (!keeping) return;
-    const problem = await tap.start({ keepOwn });
-    if (!keeping) return;
-    status(problem ? { ok: false, detail: problem } : { ok: true });
-    // WhatsApp Web loads its message store some seconds after the page.
-    if (problem) retry = window.setTimeout(() => void start(), 5_000);
-  }
+  const keeper = createMessageKeeper({ tap: (events) => createMessageTap(window, events), statusKey: probeStatusKey });
 
   const view = createRecoveredView(document, {
     async load(keys) {
       const request: KeptGetRequest = { type: 'kept/get', keys };
-      const answer = await send<KeptGetAnswer>(request);
+      const answer = await sendKept<KeptGetAnswer>(request);
       return answer.messages.map(({ mediaBase64, ...message }) =>
         mediaBase64
           ? { ...message, mediaUrl: URL.createObjectURL(new Blob([fromBase64(mediaBase64)], { type: message.media?.mimeType })) }
@@ -327,30 +273,9 @@ function keepAndRecoverMessages() {
   });
 
   return {
-    /** Keeps messages while `on`, the user's own too if `own` (testing); a change of `own` restarts the probe. */
-    setKeeping(on: boolean, own = false) {
-      if (on === keeping && own === keepOwn) return;
-      const restart = on && keeping;
-      keeping = on;
-      keepOwn = own;
-      if (restart) void tap.stop().then(() => start());
-      else if (on) void start();
-      else {
-        window.clearTimeout(retry);
-        void tap.stop();
-        status({ ok: false, detail: 'keeping is off' });
-      }
-    },
+    setKeeping: (on: boolean, keepOwn = false) => keeper.setKeeping(on, { keepOwn }),
     setHidden: view.setHidden,
   };
-}
-
-/** A blob's bytes as base64, for a runtime message (JSON only). */
-async function toBase64(blob: Blob): Promise<string> {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
 }
 
 function safely<T>(read: () => T): T | string {

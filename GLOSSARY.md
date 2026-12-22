@@ -1,4 +1,4 @@
-# WhatsApp Assistant
+# DM Watch
 
 A personal Chrome extension that works on top of WhatsApp Web. Its first job is producing screenshots of chats to keep as a record of what was said; its second is translating one Chat both ways through a Telegram bot.
 
@@ -53,15 +53,15 @@ The small part of the extension that runs in WhatsApp Web's own page world and h
 _Avoid_: Hook, injector
 
 **Kept Message**:
-An incoming message, from any Chat, that the extension stored as WhatsApp Web received it, media included, so it can be recovered if its sender deletes it. Kept for 3 days unless it is deleted.
+An incoming message, from any WhatsApp Chat or a kept Telegram one (private chats and small groups), that the extension stored as WhatsApp Web or Telegram Web received it, media included, so it can be recovered if its sender deletes it. Kept for 3 days unless it is deleted.
 _Avoid_: Cached message, backup, log
 
 **Recovered Message**:
-A Kept Message whose sender deleted it for everyone. Shown under its "This message was deleted" bubble and listed on the options page, until the user removes it.
+A Kept Message whose sender deleted it for everyone. Shown under its "This message was deleted" bubble (on Telegram there is no such bubble) and listed on the options page, until the user removes it.
 _Avoid_: Deleted message (that is WhatsApp's empty bubble), restored message
 
 **Message Probe**:
-The part of the extension that runs in WhatsApp Web's own page world and reads its message store: it hands over every new incoming message, decrypts its media, and says when one is deleted.
+The part of the extension that runs in WhatsApp Web's own page world and reads its message store: it hands over every new incoming message, decrypts its media, and says when one is deleted. Telegram Web has one of its own, which listens to Telegram Web's events.
 _Avoid_: Hook, spy
 
 **Chat Watcher**:

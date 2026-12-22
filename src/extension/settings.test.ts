@@ -5,7 +5,7 @@ import { memoryArea } from './testing/memory-area';
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** The settings with these people hidden, and the rest as by default. */
-const hiding = (hiddenPeople: Settings['hiddenPeople']): Settings => ({ hiddenPeople, keepMessages: true, keepOwnMessages: false });
+const hiding = (hiddenPeople: Settings['hiddenPeople']): Settings => ({ hiddenPeople, keepMessages: true, keepOwnMessages: false, telegramGroupLimit: 200 });
 
 describe('settings', () => {
   test('no profile pic is hidden until the user hides one', async () => {
@@ -61,7 +61,9 @@ describe('settings', () => {
     expect(await read({ hiddenPeople: 'Contact A' })).toEqual(hiding([]));
     expect(await read({ hiddenPeople: [{ name: 'Contact A' }, { name: 'Contact B', photos: ['b.jpg', 3] }] })).toEqual(hiding([{ name: 'Contact B', photos: ['b.jpg'] }]));
     expect(await read({ hideAvatars: true, hiddenAvatars: ['a.jpg'] })).toEqual(hiding([]));
-    expect(await read({ keepMessages: false, keepOwnMessages: true })).toEqual({ hiddenPeople: [], keepMessages: false, keepOwnMessages: true });
+    expect(await read({ keepMessages: false, keepOwnMessages: true })).toEqual({ hiddenPeople: [], keepMessages: false, keepOwnMessages: true, telegramGroupLimit: 200 });
+    expect(await read({ telegramGroupLimit: 0 })).toMatchObject({ telegramGroupLimit: 0 });
+    expect(await read({ telegramGroupLimit: -1 })).toMatchObject({ telegramGroupLimit: 200 });
   });
 });
 

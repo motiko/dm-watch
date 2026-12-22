@@ -15,7 +15,7 @@ export async function pdfOfImages(
 ): Promise<Blob> {
   const document = await PDFDocument.create();
   document.setTitle(options.title);
-  document.setCreator('WhatsApp Assistant');
+  document.setCreator('DM Watch');
   document.setCreationDate(options.createdAt);
   document.setModificationDate(options.createdAt);
   const scale = pointsPerCssPixel / options.devicePixelRatio;

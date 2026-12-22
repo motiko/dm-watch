@@ -6,7 +6,7 @@
 export interface KeptMessage {
   /** The message's key (WhatsApp's message id, without the Chat): what a bubble's `data-id` holds. */
   key: string;
-  /** The Chat's WhatsApp id (`…@c.us`, `…@g.us`, `…@lid`). */
+  /** The Chat's WhatsApp id (`…@c.us`, `…@g.us`, `…@lid`), or a Telegram one (`telegramChatId`). */
   chatId: string;
   /** The Chat's name as WhatsApp Web showed it when the message came. */
   chatName: string;
@@ -22,6 +22,8 @@ export interface KeptMessage {
   originalText?: string;
   /** A media message's file. */
   media?: KeptMediaInfo;
+  /** When its Chat's auto-delete timer removes it, ms since the epoch: going then is no deletion. */
+  expiresAt?: number;
 }
 
 export interface KeptMediaInfo {
@@ -65,6 +67,11 @@ export interface Deletion {
   chatId: string;
   at: number;
 }
+
+/** A Telegram Chat's id here: `tg:` and Telegram Web's peer id (negative for groups), so it can't be a WhatsApp one. */
+export const telegramChatId = (peerId: number) => `tg:${peerId}`;
+export const isTelegramChat = (chatId: string) => chatId.startsWith('tg:');
+export const isGroupChat = (chatId: string) => chatId.endsWith('@g.us') || chatId.startsWith('tg:-');
 
 /** How long a Kept Message that wasn't deleted is kept, from when it was sent: past WhatsApp's limit for deleting for everyone (about two days). */
 export const keepForMs = 3 * 24 * 60 * 60 * 1000;
