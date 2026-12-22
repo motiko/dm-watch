@@ -4,11 +4,74 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="manifest.open_in_tab" content="true" />
-    <title>DM Watch: Translation</title>
+    <title>DM Watch</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <main>
+      <h1>DM Watch</h1>
+
+      <section class="card" id="deleted-messages">
+        <h2>Deleted messages</h2>
+        <label class="choice">
+          <input type="checkbox" id="keep-messages" />
+          Keep messages to recover deleted ones
+        </label>
+        <p class="hint">
+          While WhatsApp Web is open, every message you receive, in every Chat, is kept on this computer with its photo,
+          video, voice note or document, for 3 days (longer than WhatsApp lets a message be deleted for everyone). When
+          its sender deletes it, it is kept until you remove it here, and shown under its “This message was deleted”
+          bubble. Messages deleted while WhatsApp Web was closed, view-once media and files over
+          40 MB can't be recovered. Nothing is sent anywhere, unless you turn on sending them to Telegram below.
+        </p>
+        <p class="note" id="keep-status"></p>
+        <p class="hint">
+          On Telegram, the same goes for private chats and small groups while
+          <a href="https://web.telegram.org/k/" target="_blank" rel="noreferrer">Telegram Web K</a> is open (the /k/
+          version, not /a/). Channels and bots are never kept. Telegram doesn't say who deleted a message, so ones you
+          delete yourself on another device are listed too, and they show only here, not in the chat.
+        </p>
+        <label class="choice">
+          Keep Telegram groups of up to
+          <input type="number" id="telegram-group-limit" min="0" step="1" style="width: 6em" />
+          members (0: no groups)
+        </label>
+        <p class="note" id="telegram-keep-status"></p>
+        <label class="choice">
+          <input type="checkbox" id="keep-own-messages" />
+          Testing: keep my own messages too
+        </label>
+        <p class="hint">
+          So you can try recovering (and sending to Telegram) by deleting a message of your own. Your own messages are
+          then kept for 3 days as well. Turn it off when you're done.
+        </p>
+        <label class="choice">
+          <input type="checkbox" id="forward-deleted" />
+          Send deleted messages to my Telegram chat
+        </label>
+        <p class="hint">
+          Each message deleted for everyone goes to the Telegram chat linked under Auto-translation, with its photo,
+          video, voice note or document, from this browser. Turn it on in one browser only (the one that is always
+          open), so each is sent once. Messages deleted more than a day ago are not sent.
+        </p>
+        <p class="note" id="forward-deleted-status"></p>
+        <div class="row">
+          <span class="note" id="keep-usage"></span>
+          <button type="button" id="remove-all-recovered" class="link" hidden>Remove all</button>
+        </div>
+        <ul id="recovered-list" class="recovered-list"></ul>
+        <details class="advanced" id="all-kept">
+          <summary>Show all kept messages</summary>
+          <p class="hint">
+            Every message kept now, deleted or not, by Chat, newest first. Ones not deleted go 3 days after they were
+            sent. Deleted ones say when they were deleted.
+            <button type="button" id="refresh-kept" class="link">Refresh</button>
+          </p>
+          <p class="note" id="all-kept-empty" hidden>No messages kept yet.</p>
+          <div id="all-kept-list"></div>
+        </details>
+      </section>
+
       <h1>Auto-translation</h1>
       <p class="lead">
         New messages in the WhatsApp Chats you choose, the <b>Translated Chats</b>, are translated into your language
@@ -162,72 +225,11 @@
         <h2>WhatsApp Web</h2>
         <p class="hint">
           On WhatsApp Web, open a contact's or group's info and choose <strong>Hide Profile Pic</strong> to
-          hide their profile pic everywhere, also after they change it, Chat Records included.
+          hide their profile pic everywhere, also after they change it.
           <strong>Show Profile Pic</strong> there brings it back.
         </p>
         <p id="hidden-avatars-count"></p>
         <button type="button" id="show-all-avatars">Show all hidden profile pics</button>
-      </section>
-
-      <section class="card" id="deleted-messages">
-        <h2>Deleted messages</h2>
-        <label class="choice">
-          <input type="checkbox" id="keep-messages" />
-          Keep messages to recover deleted ones
-        </label>
-        <p class="hint">
-          While WhatsApp Web is open, every message you receive, in every Chat, is kept on this computer with its photo,
-          video, voice note or document, for 3 days (longer than WhatsApp lets a message be deleted for everyone). When
-          its sender deletes it, it is kept until you remove it here, and shown under its “This message was deleted”
-          bubble (never in Chat Records). Messages deleted while WhatsApp Web was closed, view-once media and files over
-          40 MB can't be recovered. Nothing is sent anywhere, unless you turn on sending them to Telegram below.
-        </p>
-        <p class="note" id="keep-status"></p>
-        <p class="hint">
-          On Telegram, the same goes for private chats and small groups while
-          <a href="https://web.telegram.org/k/" target="_blank" rel="noreferrer">Telegram Web K</a> is open (the /k/
-          version, not /a/). Channels and bots are never kept. Telegram doesn't say who deleted a message, so ones you
-          delete yourself on another device are listed too, and they show only here, not in the chat.
-        </p>
-        <label class="choice">
-          Keep Telegram groups of up to
-          <input type="number" id="telegram-group-limit" min="0" step="1" style="width: 6em" />
-          members (0: no groups)
-        </label>
-        <p class="note" id="telegram-keep-status"></p>
-        <label class="choice">
-          <input type="checkbox" id="keep-own-messages" />
-          Testing: keep my own messages too
-        </label>
-        <p class="hint">
-          So you can try recovering (and sending to Telegram) by deleting a message of your own. Your own messages are
-          then kept for 3 days as well. Turn it off when you're done.
-        </p>
-        <label class="choice">
-          <input type="checkbox" id="forward-deleted" />
-          Send deleted messages to my Telegram chat
-        </label>
-        <p class="hint">
-          Each message deleted for everyone goes to the Telegram chat linked under Auto-translation, with its photo,
-          video, voice note or document, from this browser. Turn it on in one browser only (the one that is always
-          open), so each is sent once. Messages deleted more than a day ago are not sent.
-        </p>
-        <p class="note" id="forward-deleted-status"></p>
-        <div class="row">
-          <span class="note" id="keep-usage"></span>
-          <button type="button" id="remove-all-recovered" class="link" hidden>Remove all</button>
-        </div>
-        <ul id="recovered-list" class="recovered-list"></ul>
-        <details class="advanced" id="all-kept">
-          <summary>Show all kept messages</summary>
-          <p class="hint">
-            Every message kept now, deleted or not, by Chat, newest first. Ones not deleted go 3 days after they were
-            sent. Deleted ones say when they were deleted.
-            <button type="button" id="refresh-kept" class="link">Refresh</button>
-          </p>
-          <p class="note" id="all-kept-empty" hidden>No messages kept yet.</p>
-          <div id="all-kept-list"></div>
-        </details>
       </section>
 
       <section class="card">

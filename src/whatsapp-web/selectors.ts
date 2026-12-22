@@ -22,21 +22,8 @@ export const selectors = {
    */
   /** Present inside a row that is a message (its id names the Chat and the message). */
   message: '[data-id]',
-  /**
-   * Inside a text message: the element whose `data-pre-plain-text` starts with
-   * the message's time, "[14:32, 11/11/2026] Name: ". Only the time is read.
-   * Media without a caption may not have one. (Unverified against the real page.)
-   */
-  messageTimestamp: '[data-pre-plain-text]',
   /** The "Read more" button inside a message WhatsApp Web shows cut short. */
   readMore: '.read-more-button',
-  /**
-   * Clickable elements in the message scroller; one whose text matches
-   * `olderMessagesPromptText` is the prompt to get older messages from the
-   * phone. On the real page it is a <button> above the message list, not an
-   * item in it (checked Nov 2026).
-   */
-  promptButton: 'button, [role="button"]',
 
   /*
    * Used by auto-translation (`chats-page.ts`). None of these is verified
@@ -156,10 +143,3 @@ export const selectors = {
   chatHeaderAvatar: '#main header [data-testid="conversation-header-avatar"]',
   chatHeaderName: '#main header [data-testid="conversation-info-header-chat-title"]',
 } as const;
-
-/**
- * The text of WhatsApp Web's prompt at the top of the message list, "Click
- * here to get older messages from your phone." Matched by text because the
- * row has no stable attribute we know of; English only for now.
- */
-export const olderMessagesPromptText = /older messages/i;

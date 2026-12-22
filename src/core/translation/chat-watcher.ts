@@ -92,11 +92,6 @@ export interface ChatWatcherOptions {
    * per Chat opened.
    */
   otherChatOpened?(chatName: string, loadedIds: string[]): Promise<void>;
-  /**
-   * Why WhatsApp Web must not be touched right now (a Chat Record is being
-   * made), or undefined. While busy, checks do nothing and sends fail.
-   */
-  busy?(): string | undefined;
   /** How long the page must be quiet after a change before checking. Defaults to 500 ms. */
   debounceMs?: number;
   /** How often to check even without changes (a report may have failed). Defaults to 30 s. */
@@ -180,7 +175,6 @@ export function createChatWatcher(options: ChatWatcherOptions): ChatWatcher {
   }
 
   async function checkNow(): Promise<void> {
-    if (options.busy?.()) return;
     const { enabled, chatNames } = await options.settings();
     for (const state of [rows, lastReports, openFailedAt, pending]) {
       for (const name of state.keys()) if (!enabled || !chatNames.includes(name)) state.delete(name);
@@ -312,8 +306,6 @@ export function createChatWatcher(options: ChatWatcherOptions): ChatWatcher {
 
   function send(chatName: string, text: string): Promise<SendOutcome> {
     return enqueue(async (): Promise<SendOutcome> => {
-      const busy = options.busy?.();
-      if (busy) return { kind: 'failed', detail: busy };
       const previous = page.openChatName();
       try {
         if (previous !== chatName) await page.openChat(chatName);

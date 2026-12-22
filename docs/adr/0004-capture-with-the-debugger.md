@@ -1,5 +1,7 @@
 # Capture the tab through chrome.debugger, so it can be in the background
 
+_Chat Records were removed, see [ADR-0009](0009-chat-records-removed.md)._
+
 _Supersedes [ADR-0003](0003-capture-with-activetab.md)._
 
 A long Chat Record takes minutes, and with `chrome.tabs.captureVisibleTab` the WhatsApp Web tab had to stay the visible tab of its window throughout: Chrome captures only the active tab, stops painting a hidden one, runs no animation frames there and slows its timers to about once a second, so switching tabs or minimising the window failed the run. It also needed a toolbar click per tab load for the `activeTab` grant. We now capture with the `debugger` permission: for exactly one Chat Record the background worker attaches `chrome.debugger` (protocol 1.3) to the WhatsApp tab, turns on `Emulation.setFocusEmulationEnabled`, and captures with `Page.captureScreenshot` (`fromSurface: true`), then detaches. Verified in Chromium (Playwright's build, a real extension): a tab hidden behind another tab, in a minimised window or under another window still captures correct, freshly scrolled pixels (about 20 to 70 ms each, no rate limit); with focus emulation it reports `visibilityState` `visible`, runs about 120 animation frames a second and unthrottled timers, so WhatsApp Web keeps rendering and the extension's waits keep their pace. Detaching ends the emulation. The session lives as long as a port from the content script, so reloading or closing WhatsApp Web detaches too.
