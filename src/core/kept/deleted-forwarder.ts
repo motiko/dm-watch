@@ -5,7 +5,7 @@
  * the media is kept. See docs/adr/0007.
  */
 import { escapeHtml, telegramMaxLength, type FileKind, type Telegram } from '../translation/telegram';
-import type { Forwarded, StoredMessage } from './kept-message';
+import { isGroupChat, isTelegramChat, type Forwarded, type StoredMessage } from './kept-message';
 
 /** Messages deleted longer ago than this are not sent: turning sending on doesn't flood the chat with old ones. */
 const sendWithinMs = 24 * 60 * 60 * 1000;
@@ -72,9 +72,9 @@ export function createDeletedForwarder(deps: {
 /** The Telegram message for a Recovered Message: who deleted what, where, when, and what it said. */
 function describe(message: StoredMessage, formatTime: (ms: number) => string): string {
   const what = kindOf(message.type);
-  const inGroup = message.chatId.endsWith('@g.us') && message.sender !== message.chatName;
+  const inGroup = isGroupChat(message.chatId) && message.sender !== message.chatName;
   const who = `<b>${escapeHtml(message.sender || message.chatName)}</b>${inGroup ? ` in <b>${escapeHtml(message.chatName)}</b>` : ''}`;
-  const lines = [`🗑 ${who} deleted ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what}`, `Sent ${formatTime(message.sentAt)}, deleted ${formatTime(message.deletedAt!)}`];
+  const lines = [`🗑 ${who} deleted ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what}${isTelegramChat(message.chatId) ? ' on Telegram' : ''}`, `Sent ${formatTime(message.sentAt)}, deleted ${formatTime(message.deletedAt!)}`];
   const body: string[] = [];
   if (message.text) body.push(escapeHtml(message.text));
   if (message.originalText && message.originalText !== message.text) body.push(`<i>Before it was edited:</i>\n${escapeHtml(message.originalText)}`);

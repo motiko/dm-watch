@@ -9,7 +9,7 @@ const checkEveryMs = 2000;
  * Picks up new builds of the unpacked extension without a click: every build
  * writes its id to `build-id.txt` (see wxt.config.ts). When the file no
  * longer matches the running build, the extension reloads itself, then
- * reloads WhatsApp Web's tabs so they run the new content script. Never
+ * reloads WhatsApp Web's and Telegram Web's tabs so they run the new content script. Never
  * while a Chat Record is being made (`busy`): it waits until that is done.
  *
  * Checked every 2 s while the worker is awake (the Telegram bot's polling
@@ -50,6 +50,6 @@ async function reloadWhatsAppTabsIfAsked(): Promise<void> {
   if (!asked) return;
   await chrome.storage.local.remove(reloadTabsKey);
   // The old content script lost its connection to the extension; only a reload brings the new one.
-  const tabs = await chrome.tabs.query({ url: 'https://web.whatsapp.com/*' });
+  const tabs = await chrome.tabs.query({ url: ['https://web.whatsapp.com/*', 'https://web.telegram.org/k/*'] });
   for (const tab of tabs) if (tab.id !== undefined) await chrome.tabs.reload(tab.id).catch(() => {});
 }

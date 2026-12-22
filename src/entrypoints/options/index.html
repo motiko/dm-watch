@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="manifest.open_in_tab" content="true" />
-    <title>WhatsApp Assistant: Translation</title>
+    <title>DM Watch: Translation</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -183,6 +183,18 @@
           40 MB can't be recovered. Nothing is sent anywhere, unless you turn on sending them to Telegram below.
         </p>
         <p class="note" id="keep-status"></p>
+        <p class="hint">
+          On Telegram, the same goes for private chats and small groups while
+          <a href="https://web.telegram.org/k/" target="_blank" rel="noreferrer">Telegram Web K</a> is open (the /k/
+          version, not /a/). Channels and bots are never kept. Telegram doesn't say who deleted a message, so ones you
+          delete yourself on another device are listed too, and they show only here, not in the chat.
+        </p>
+        <label class="choice">
+          Keep Telegram groups of up to
+          <input type="number" id="telegram-group-limit" min="0" step="1" style="width: 6em" />
+          members (0: no groups)
+        </label>
+        <p class="note" id="telegram-keep-status"></p>
         <label class="choice">
           <input type="checkbox" id="keep-own-messages" />
           Testing: keep my own messages too

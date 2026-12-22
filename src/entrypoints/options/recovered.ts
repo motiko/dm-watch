@@ -4,10 +4,10 @@
  * newest deletion first. Reads the extension's IndexedDB directly (same
  * origin as the background worker).
  */
-import { typeLabel } from '../../core/kept/kept-message';
+import { isTelegramChat, typeLabel } from '../../core/kept/kept-message';
 import { createSettingsStore } from '../../extension/settings';
 import { createTranslationStore, settingsStorageKey } from '../../core/translation/store';
-import { createKeptStore, probeStatusKey, recoveredKeysKey, type ProbeStatus, type Recovered } from '../../extension/kept-store';
+import { createKeptStore, probeStatusKey, recoveredKeysKey, telegramStatusKey, type ProbeStatus, type Recovered } from '../../extension/kept-store';
 import { mediaElement, textOf } from '../../whatsapp-web/recovered-messages';
 
 const time = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -16,7 +16,6 @@ const megabytes = (bytes: number) => (bytes < 100 * 1024 ? `${Math.round(bytes /
 export function showRecoveredMessages(doc: Document): void {
   const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
   const keep = $<HTMLInputElement>('keep-messages');
-  const status = $('keep-status');
   const usage = $('keep-usage');
   const removeAll = $<HTMLButtonElement>('remove-all-recovered');
   const list = $<HTMLUListElement>('recovered-list');
@@ -29,12 +28,18 @@ export function showRecoveredMessages(doc: Document): void {
   let shown: Recovered[] = [];
 
   const keepOwn = $<HTMLInputElement>('keep-own-messages');
+  const groupLimit = $<HTMLInputElement>('telegram-group-limit');
   settings.watch((current) => {
     keep.checked = current.keepMessages;
     keepOwn.checked = current.keepOwnMessages;
+    groupLimit.value = String(current.telegramGroupLimit);
   });
   keep.addEventListener('change', () => void settings.update({ keepMessages: keep.checked }));
   keepOwn.addEventListener('change', () => void settings.update({ keepOwnMessages: keepOwn.checked }));
+
+  groupLimit.addEventListener('change', () => {
+    if (groupLimit.value !== '' && groupLimit.validity.valid) void settings.update({ telegramGroupLimit: groupLimit.valueAsNumber });
+  });
 
   // Sending them to Telegram: a setting of this browser only, next to the bot's (chrome.storage.local).
   const forward = $<HTMLInputElement>('forward-deleted');
@@ -53,17 +58,19 @@ export function showRecoveredMessages(doc: Document): void {
   });
   void showForwarding();
 
-  function showStatus(value: ProbeStatus | undefined) {
+  const sites = { [probeStatusKey]: { status: $('keep-status'), site: 'WhatsApp Web' }, [telegramStatusKey]: { status: $('telegram-keep-status'), site: 'Telegram Web' } };
+  function showStatus(key: keyof typeof sites, value: ProbeStatus | undefined) {
+    const { status, site } = sites[key]!;
     status.className = 'note';
     if (!value) {
-      status.textContent = 'Open or reload WhatsApp Web to start keeping messages.';
+      status.textContent = `Open or reload ${site} to start keeping messages.`;
       return;
     }
     if (value.ok) {
-      status.textContent = `Keeping messages in WhatsApp Web (since ${time(value.at)}).`;
+      status.textContent = `Keeping messages in ${site} (since ${time(value.at)}).`;
       status.classList.add('ok');
     } else {
-      status.textContent = `Not keeping messages: ${value.detail ?? 'unknown reason'}.`;
+      status.textContent = `Not keeping messages in ${site}: ${value.detail ?? 'unknown reason'}.`;
       if (value.detail !== 'keeping is off') status.classList.add('warn');
     }
   }
@@ -86,7 +93,7 @@ export function showRecoveredMessages(doc: Document): void {
     head.className = 'recovered-head';
     const chat = doc.createElement('span');
     chat.className = 'chat';
-    chat.textContent = message.chatName === message.sender ? message.chatName : `${message.sender} · ${message.chatName}`;
+    chat.textContent = `${message.chatName === message.sender ? message.chatName : `${message.sender} · ${message.chatName}`}${isTelegramChat(message.chatId) ? ' (Telegram)' : ''}`;
     const when = doc.createElement('span');
     when.className = 'when';
     when.textContent = `sent ${time(message.sentAt)}${message.deletedAt !== undefined ? `, deleted ${time(message.deletedAt)}` : ''}`;
@@ -132,7 +139,7 @@ export function showRecoveredMessages(doc: Document): void {
         const group = doc.createElement('section');
         group.className = 'kept-chat';
         const heading = doc.createElement('h3');
-        heading.textContent = `${messages[0]!.chatName} (${messages.length})`;
+        heading.textContent = `${messages[0]!.chatName}${isTelegramChat(messages[0]!.chatId) ? ', Telegram' : ''} (${messages.length})`;
         const list = doc.createElement('ul');
         list.className = 'recovered-list';
         list.append(...messages.map(item));
@@ -151,10 +158,13 @@ export function showRecoveredMessages(doc: Document): void {
 
   removeAll.addEventListener('click', () => void store.remove(shown.map((message) => message.key)).then(render));
 
-  void chrome.storage.local.get(probeStatusKey).then((stored) => showStatus(stored[probeStatusKey] as ProbeStatus | undefined));
+  const statusKeys = [probeStatusKey, telegramStatusKey] as const;
+  void chrome.storage.local.get([...statusKeys]).then((stored) => {
+    for (const key of statusKeys) showStatus(key, stored[key] as ProbeStatus | undefined);
+  });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (probeStatusKey in changes) showStatus(changes[probeStatusKey].newValue as ProbeStatus | undefined);
+    for (const key of statusKeys) if (key in changes) showStatus(key, changes[key]!.newValue as ProbeStatus | undefined);
     if (recoveredKeysKey in changes) void render();
   });
   void render();

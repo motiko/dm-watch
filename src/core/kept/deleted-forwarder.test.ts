@@ -167,3 +167,10 @@ describe('sending deleted messages to Telegram', () => {
     expect(tg.sent).toHaveLength(1);
   });
 });
+
+test('says when a message was deleted on Telegram, and in which group', async () => {
+  const store = memoryStore([deletedText('tg:-20:5', { chatId: 'tg:-20' }), deletedText('tg:10:6', { chatId: 'tg:10', chatName: 'Contact A', deletedAt: now })]);
+  const { telegram, sent } = fakeTelegram();
+  await createDeletedForwarder({ store, target: async () => ({ telegram, chatId: '1' }), now: () => now }).forward();
+  expect(sent.map((one) => one.html?.split('\n')[0])).toEqual(['🗑 <b>Contact A</b> in <b>Family</b> deleted a message on Telegram', '🗑 <b>Contact A</b> deleted a message on Telegram']);
+});

@@ -12,6 +12,8 @@ export interface Settings {
   keepMessages: boolean;
   /** Testing: keep the user's own messages too, so deleting one of them can be tried out (docs/adr/0007). */
   keepOwnMessages: boolean;
+  /** Telegram groups with more members than this are not kept; 0 keeps no groups (docs/adr/0008). */
+  telegramGroupLimit: number;
 }
 
 /**
@@ -41,7 +43,7 @@ export interface NamedPhoto {
   inChatList?: boolean;
 }
 
-export const defaultSettings: Settings = { hiddenPeople: [], keepMessages: true, keepOwnMessages: false };
+export const defaultSettings: Settings = { hiddenPeople: [], keepMessages: true, keepOwnMessages: false, telegramGroupLimit: 200 };
 
 /** Every photo of these people: the ones to hide. */
 export function hiddenPhotos(people: readonly HiddenPerson[]): string[] {
@@ -139,7 +141,7 @@ export function createSettingsStore(
 
 /** `stored` as Settings, with the default for anything missing or malformed. */
 function readSettings(stored: unknown): Settings {
-  const value = (typeof stored === 'object' && stored !== null ? stored : {}) as { hiddenPeople?: unknown; keepMessages?: unknown; keepOwnMessages?: unknown };
+  const value = (typeof stored === 'object' && stored !== null ? stored : {}) as { hiddenPeople?: unknown; keepMessages?: unknown; keepOwnMessages?: unknown; telegramGroupLimit?: unknown };
   const people = Array.isArray(value.hiddenPeople) ? value.hiddenPeople : defaultSettings.hiddenPeople;
   return {
     hiddenPeople: people.flatMap((person: unknown) => {
@@ -149,5 +151,9 @@ function readSettings(stored: unknown): Settings {
     }),
     keepMessages: typeof value.keepMessages === 'boolean' ? value.keepMessages : defaultSettings.keepMessages,
     keepOwnMessages: value.keepOwnMessages === true,
+    telegramGroupLimit:
+      typeof value.telegramGroupLimit === 'number' && Number.isInteger(value.telegramGroupLimit) && value.telegramGroupLimit >= 0
+        ? value.telegramGroupLimit
+        : defaultSettings.telegramGroupLimit,
   };
 }

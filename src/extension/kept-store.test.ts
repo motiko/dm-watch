@@ -42,6 +42,13 @@ describe('Kept Messages', () => {
     expect(announced.at(-1)?.sort()).toEqual(['A', 'P']);
   });
 
+  test('a message its Chat\'s auto-delete timer removed is not a deleted one, but one deleted before that is', async () => {
+    const { store } = setup();
+    await store.add([{ message: { ...text('T'), expiresAt: now }, hasMedia: false }, { message: { ...text('E'), expiresAt: now + day }, hasMedia: false }]);
+    expect(await store.markDeleted([{ key: 'T', chatId: 'joy@c.us', at: now }, { key: 'E', chatId: 'joy@c.us', at: now }])).toBe(1);
+    expect((await store.recovered()).map((m) => m.key)).toEqual(['E']);
+  });
+
   test('remembers what of a Recovered Message was sent to Telegram', async () => {
     const { store } = setup();
     await store.add([{ message: text('A'), hasMedia: false }]);

@@ -14,6 +14,9 @@ export const recoveredKeysKey = 'keptMessages.recovered';
 /** Whether the Message Probe is working, for the options page: `{ ok: boolean, detail?: string, at: number }`. */
 export const probeStatusKey = 'keptMessages.status';
 
+/** The same for Telegram Web. */
+export const telegramStatusKey = 'keptMessages.telegramStatus';
+
 export interface ProbeStatus {
   ok: boolean;
   detail?: string;
@@ -168,6 +171,8 @@ export function createKeptStore(
           const found = (await done(store.get(key))) as StoredMessage | undefined;
           // Only a deletion in the message's own Chat counts: a key named from elsewhere deletes nothing.
           if (!found || found.deletedAt !== undefined || found.chatId !== chatId) return;
+          // Gone by its Chat's auto-delete timer: nobody deleted it.
+          if (found.expiresAt !== undefined && at >= found.expiresAt - 5_000) return;
           // A placeholder key that is another kept message's own key would show this one under that message's bubble.
           const clash = shownKey !== undefined && (await done(store.get(shownKey))) !== undefined;
           store.put({ ...found, deletedAt: at, ...(shownKey && !clash ? { shownKey } : {}) } satisfies StoredMessage);
